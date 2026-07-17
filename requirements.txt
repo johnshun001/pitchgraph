@@ -1,0 +1,17 @@
+# core (already in your env)
+numpy
+matplotlib
+networkx
+
+# nicer pitch markings (optional — fallback renderer used if absent)
+mplsoccer
+
+# GNN export via MultiLayerPitchGraph.to_pyg (optional)
+torch
+torch_geometric
+
+# causal ghost-player pipeline
+scipy
+ijson
+gdown
+pytest

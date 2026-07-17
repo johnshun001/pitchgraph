@@ -1,0 +1,702 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Full Match Replay</title>
+  <script src="replay_data.js"></script>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #0b0f14;
+      --surface: #101720;
+      --line: #2b3540;
+      --muted: #8793a0;
+      --text: #edf2f6;
+      --home: #39ff14;
+      --away: #ff3b30;
+      --ball: #ffd21f;
+      --accent: #6fd6ff;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont,
+        "Segoe UI", sans-serif;
+      letter-spacing: 0;
+    }
+    button, input, select {
+      font: inherit;
+    }
+    .app {
+      height: 100svh;
+      min-height: 640px;
+      display: grid;
+      grid-template-rows: 68px minmax(0, 1fr) 106px;
+      overflow: hidden;
+    }
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 24px;
+      padding: 0 24px;
+      border-bottom: 1px solid var(--line);
+      background: #0d1218;
+    }
+    .brand {
+      display: flex;
+      align-items: baseline;
+      gap: 14px;
+      min-width: 0;
+    }
+    h1 {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 680;
+      white-space: nowrap;
+    }
+    .subtle {
+      color: var(--muted);
+      font-size: 13px;
+      white-space: nowrap;
+    }
+    .readout {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+      color: #d8e0e6;
+      font-variant-numeric: tabular-nums;
+      min-width: 0;
+    }
+    .readout strong {
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--text);
+    }
+    .workspace {
+      min-height: 0;
+      display: grid;
+      grid-template-columns: minmax(360px, 1fr) 360px;
+    }
+    .pitch-stage {
+      min-width: 0;
+      min-height: 0;
+      position: relative;
+      background: #080c11;
+    }
+    #pitch {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+    .legend {
+      position: absolute;
+      left: 20px;
+      bottom: 18px;
+      display: flex;
+      gap: 16px;
+      align-items: center;
+      color: #cbd4dc;
+      font-size: 12px;
+      padding: 8px 10px;
+      background: rgba(8, 12, 17, 0.72);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    .key {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+    .side {
+      min-height: 0;
+      border-left: 1px solid var(--line);
+      background: var(--surface);
+      display: grid;
+      grid-template-rows: auto minmax(0, 1fr);
+    }
+    .side-head {
+      padding: 20px 20px 14px;
+      border-bottom: 1px solid var(--line);
+    }
+    .side-title {
+      margin: 0 0 8px;
+      font-size: 14px;
+      font-weight: 720;
+    }
+    .event-now {
+      min-height: 44px;
+      color: #ccd6dd;
+      font-size: 13px;
+      line-height: 1.35;
+    }
+    .event-now b {
+      color: var(--text);
+    }
+    .event-list {
+      overflow: auto;
+      padding: 8px 0 18px;
+    }
+    .event-row {
+      width: 100%;
+      border: 0;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.055);
+      background: transparent;
+      color: #dbe4ea;
+      text-align: left;
+      padding: 11px 20px;
+      display: grid;
+      grid-template-columns: 74px 1fr;
+      gap: 12px;
+      cursor: pointer;
+      transition: background 140ms ease, color 140ms ease;
+    }
+    .event-row:hover,
+    .event-row.active {
+      background: rgba(111, 214, 255, 0.09);
+      color: #ffffff;
+    }
+    .event-time {
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+      font-size: 12px;
+      padding-top: 1px;
+    }
+    .event-type {
+      font-size: 13px;
+      font-weight: 700;
+      margin-bottom: 2px;
+    }
+    .event-detail {
+      color: #9aa7b2;
+      font-size: 12px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .controls {
+      display: grid;
+      grid-template-rows: 36px 1fr;
+      gap: 10px;
+      padding: 12px 20px 16px;
+      border-top: 1px solid var(--line);
+      background: #0d1218;
+    }
+    .transport {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+    .btn {
+      height: 32px;
+      min-width: 42px;
+      border: 1px solid #344250;
+      background: #121b25;
+      color: var(--text);
+      cursor: pointer;
+      border-radius: 6px;
+      transition: border-color 140ms ease, background 140ms ease;
+    }
+    .btn:hover {
+      border-color: var(--accent);
+      background: #172333;
+    }
+    .btn.primary {
+      min-width: 82px;
+      background: #e7f7ff;
+      color: #081018;
+      border-color: #e7f7ff;
+      font-weight: 700;
+    }
+    select {
+      height: 32px;
+      border-radius: 6px;
+      border: 1px solid #344250;
+      background: #121b25;
+      color: var(--text);
+      padding: 0 28px 0 10px;
+    }
+    .timeline-wrap {
+      display: grid;
+      grid-template-rows: 18px 26px;
+      gap: 8px;
+      min-width: 0;
+    }
+    #timeline {
+      width: 100%;
+      height: 18px;
+      display: block;
+      cursor: pointer;
+    }
+    #scrubber {
+      width: 100%;
+      accent-color: var(--accent);
+    }
+    .grow {
+      flex: 1;
+      min-width: 16px;
+    }
+    @media (max-width: 900px) {
+      .app {
+        grid-template-rows: 88px minmax(0, 1fr) 128px;
+      }
+      .topbar {
+        align-items: flex-start;
+        flex-direction: column;
+        justify-content: center;
+        gap: 6px;
+        padding: 0 16px;
+      }
+      .workspace {
+        grid-template-columns: 1fr;
+      }
+      .side {
+        display: none;
+      }
+      .controls {
+        padding: 10px 12px 14px;
+      }
+      .transport {
+        flex-wrap: wrap;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <header class="topbar">
+      <div class="brand">
+        <h1>Full Match Replay</h1>
+        <span id="range" class="subtle"></span>
+      </div>
+      <div class="readout">
+        <strong id="clock">P1 00:00.0</strong>
+        <span id="frameText">frame 0</span>
+        <span id="eventCount"></span>
+      </div>
+    </header>
+
+    <section class="workspace">
+      <div class="pitch-stage">
+        <canvas id="pitch"></canvas>
+        <div class="legend">
+          <span class="key"><span class="dot" style="background: var(--home)"></span>Home</span>
+          <span class="key"><span class="dot" style="background: var(--away)"></span>Away</span>
+          <span class="key"><span class="dot" style="background: var(--ball)"></span>Ball</span>
+        </div>
+      </div>
+      <aside class="side">
+        <div class="side-head">
+          <h2 class="side-title">Event Context</h2>
+          <div id="eventNow" class="event-now"></div>
+        </div>
+        <div id="eventList" class="event-list"></div>
+      </aside>
+    </section>
+
+    <footer class="controls">
+      <div class="transport">
+        <button id="play" class="btn primary" type="button">Play</button>
+        <button id="back" class="btn" type="button">-1</button>
+        <button id="forward" class="btn" type="button">+1</button>
+        <button id="prevEvent" class="btn" type="button">Prev Event</button>
+        <button id="nextEvent" class="btn" type="button">Next Event</button>
+        <div class="grow"></div>
+        <label class="subtle" for="speed">Speed</label>
+        <select id="speed">
+          <option value="0.5">0.5x</option>
+          <option value="1">1x</option>
+          <option value="2">2x</option>
+          <option value="4">4x</option>
+          <option value="6" selected>6x</option>
+          <option value="12">12x</option>
+          <option value="24">24x</option>
+        </select>
+      </div>
+      <div class="timeline-wrap">
+        <canvas id="timeline"></canvas>
+        <input id="scrubber" type="range" min="0" max="0" value="0">
+      </div>
+    </footer>
+  </main>
+
+  <script>
+    const data = window.REPLAY_DATA;
+    const pitch = document.getElementById("pitch");
+    const pctx = pitch.getContext("2d");
+    const timeline = document.getElementById("timeline");
+    const tctx = timeline.getContext("2d");
+    const clockEl = document.getElementById("clock");
+    const frameText = document.getElementById("frameText");
+    const eventCount = document.getElementById("eventCount");
+    const rangeEl = document.getElementById("range");
+    const eventNow = document.getElementById("eventNow");
+    const eventList = document.getElementById("eventList");
+    const scrubber = document.getElementById("scrubber");
+    const playBtn = document.getElementById("play");
+    const speedSel = document.getElementById("speed");
+
+    const state = {
+      frame: 0,
+      playing: false,
+      lastTs: 0,
+      carry: 0,
+      activeEvent: 0
+    };
+
+    const colors = {
+      home: "#39ff14",
+      away: "#ff3b30",
+      ball: "#ffd21f",
+      line: "#8c949c",
+      bg: "#080c11",
+      text: "#edf2f6",
+      muted: "#8b97a3",
+      event: {
+        SHOT: "#ffd21f",
+        PASS: "#6fd6ff",
+        RECOVERY: "#7fe36f",
+        "BALL LOST": "#ff795f",
+        "BALL OUT": "#b28cff",
+        CHALLENGE: "#f3a35c",
+        "SET PIECE": "#d7e3ec"
+      }
+    };
+
+    rangeEl.textContent = `${data.meta.startLabel} to ${data.meta.endLabel}`;
+    eventCount.textContent = `${data.events.length.toLocaleString()} events`;
+    scrubber.max = String(data.meta.frames - 1);
+
+    function resizeCanvas(canvas, ctx) {
+      const rect = canvas.getBoundingClientRect();
+      const dpr = Math.max(1, window.devicePixelRatio || 1);
+      const w = Math.max(1, Math.floor(rect.width * dpr));
+      const h = Math.max(1, Math.floor(rect.height * dpr));
+      if (canvas.width !== w || canvas.height !== h) {
+        canvas.width = w;
+        canvas.height = h;
+      }
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      return { width: rect.width, height: rect.height };
+    }
+
+    function clockLabel(frame) {
+      const t = data.clock.time[frame] || 0;
+      const m = Math.floor(t / 60);
+      const s = (t % 60).toFixed(1).padStart(4, "0");
+      return `P${data.clock.period[frame]} ${String(m).padStart(2, "0")}:${s}`;
+    }
+
+    function pitchRect(size) {
+      const pad = 42;
+      const topPad = 18;
+      const bottomPad = 24;
+      const availW = Math.max(100, size.width - pad * 2);
+      const availH = Math.max(100, size.height - topPad - bottomPad);
+      const ratio = data.pitch.widthYards / data.pitch.lengthYards;
+      let h = availH;
+      let w = h * ratio;
+      if (w > availW) {
+        w = availW;
+        h = w / ratio;
+      }
+      return {
+        x: (size.width - w) / 2,
+        y: topPad + (availH - h) / 2,
+        w,
+        h
+      };
+    }
+
+    function xy(frame, node, rect) {
+      const x = data.x[node][frame];
+      const y = data.y[node][frame];
+      if (x === null || y === null) return null;
+      return {
+        x: rect.x + (x / data.pitch.widthYards) * rect.w,
+        y: rect.y + (1 - y / data.pitch.lengthYards) * rect.h
+      };
+    }
+
+    function line(ctx, rect, x1, y1, x2, y2) {
+      const a = {
+        x: rect.x + (x1 / data.pitch.widthYards) * rect.w,
+        y: rect.y + (1 - y1 / data.pitch.lengthYards) * rect.h
+      };
+      const b = {
+        x: rect.x + (x2 / data.pitch.widthYards) * rect.w,
+        y: rect.y + (1 - y2 / data.pitch.lengthYards) * rect.h
+      };
+      ctx.moveTo(a.x, a.y);
+      ctx.lineTo(b.x, b.y);
+    }
+
+    function drawPitchLines(ctx, rect) {
+      const W = data.pitch.widthYards;
+      const L = data.pitch.lengthYards;
+      ctx.strokeStyle = colors.line;
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.rect(rect.x, rect.y, rect.w, rect.h);
+      line(ctx, rect, 0, L / 2, W, L / 2);
+      ctx.stroke();
+
+      const cx = rect.x + rect.w / 2;
+      const cy = rect.y + rect.h / 2;
+      ctx.beginPath();
+      ctx.arc(cx, cy, (10 / L) * rect.h, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.fillStyle = colors.line;
+      ctx.beginPath();
+      ctx.arc(cx, cy, 2, 0, Math.PI * 2);
+      ctx.fill();
+
+      for (const y0 of [0, L]) {
+        const sign = y0 === 0 ? 1 : -1;
+        for (const box of [{ w: 44, d: 18 }, { w: 20, d: 6 }]) {
+          const x0 = (W - box.w) / 2;
+          const y1 = y0 + sign * box.d;
+          const p1 = {
+            x: rect.x + (x0 / W) * rect.w,
+            y: rect.y + (1 - y0 / L) * rect.h
+          };
+          const p2 = {
+            x: rect.x + ((x0 + box.w) / W) * rect.w,
+            y: rect.y + (1 - y1 / L) * rect.h
+          };
+          ctx.strokeRect(Math.min(p1.x, p2.x), Math.min(p1.y, p2.y),
+            Math.abs(p2.x - p1.x), Math.abs(p2.y - p1.y));
+        }
+        const spot = {
+          x: rect.x + rect.w / 2,
+          y: rect.y + (1 - (y0 + sign * 12) / L) * rect.h
+        };
+        ctx.fillStyle = colors.line;
+        ctx.beginPath();
+        ctx.arc(spot.x, spot.y, 2, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    function drawFrame() {
+      const size = resizeCanvas(pitch, pctx);
+      pctx.clearRect(0, 0, size.width, size.height);
+      pctx.fillStyle = colors.bg;
+      pctx.fillRect(0, 0, size.width, size.height);
+      const rect = pitchRect(size);
+      drawPitchLines(pctx, rect);
+
+      const ballIndex = data.nodes.findIndex(n => n.kind === "ball");
+      pctx.lineWidth = 2;
+      pctx.strokeStyle = "rgba(230,238,244,0.55)";
+      pctx.beginPath();
+      let started = false;
+      for (let f = Math.max(0, state.frame - 14); f <= state.frame; f++) {
+        const p = xy(f, ballIndex, rect);
+        if (!p) continue;
+        if (!started) {
+          pctx.moveTo(p.x, p.y);
+          started = true;
+        } else {
+          pctx.lineTo(p.x, p.y);
+        }
+      }
+      pctx.stroke();
+
+      for (let i = 0; i < data.nodes.length; i++) {
+        if (i === ballIndex) continue;
+        const p = xy(state.frame, i, rect);
+        if (!p) continue;
+        const node = data.nodes[i];
+        const color = node.team === "home" ? colors.home : colors.away;
+        if (state.frame > 0) {
+          const prev = xy(state.frame - 1, i, rect);
+          if (prev) {
+            pctx.strokeStyle = color;
+            pctx.globalAlpha = 0.72;
+            pctx.lineWidth = 1.4;
+            pctx.beginPath();
+            pctx.moveTo(p.x, p.y);
+            pctx.lineTo(p.x + (p.x - prev.x) * 3.2, p.y + (p.y - prev.y) * 3.2);
+            pctx.stroke();
+            pctx.globalAlpha = 1;
+          }
+        }
+        pctx.fillStyle = color;
+        pctx.beginPath();
+        pctx.arc(p.x, p.y, 7.5, 0, Math.PI * 2);
+        pctx.fill();
+        pctx.strokeStyle = "#ffffff";
+        pctx.lineWidth = 1.2;
+        pctx.stroke();
+      }
+
+      const b = xy(state.frame, ballIndex, rect);
+      if (b) {
+        pctx.fillStyle = colors.ball;
+        pctx.beginPath();
+        pctx.arc(b.x, b.y, 5.2, 0, Math.PI * 2);
+        pctx.fill();
+        pctx.strokeStyle = "#111";
+        pctx.lineWidth = 1.4;
+        pctx.stroke();
+      }
+
+      clockEl.textContent = clockLabel(state.frame);
+      frameText.textContent = `frame ${state.frame.toLocaleString()} / ${(data.meta.frames - 1).toLocaleString()}`;
+      scrubber.value = String(state.frame);
+      updateEventPanel();
+      drawTimeline();
+    }
+
+    function eventIndexAt(frame) {
+      let lo = 0;
+      let hi = data.events.length - 1;
+      let ans = 0;
+      while (lo <= hi) {
+        const mid = (lo + hi) >> 1;
+        if (data.events[mid].frame <= frame) {
+          ans = mid;
+          lo = mid + 1;
+        } else {
+          hi = mid - 1;
+        }
+      }
+      return ans;
+    }
+
+    function updateEventPanel() {
+      const idx = eventIndexAt(state.frame);
+      state.activeEvent = idx;
+      const ev = data.events[idx];
+      const next = data.events[Math.min(idx + 1, data.events.length - 1)];
+      eventNow.innerHTML = ev
+        ? `<b>${ev.team} ${ev.type}</b><br>${ev.label}<br><span class="subtle">Next: ${next.team} ${next.type}</span>`
+        : "No event yet";
+
+      const start = Math.max(0, idx - 5);
+      const end = Math.min(data.events.length, idx + 12);
+      eventList.innerHTML = "";
+      for (let i = start; i < end; i++) {
+        const e = data.events[i];
+        const row = document.createElement("button");
+        row.type = "button";
+        row.className = "event-row" + (i === idx ? " active" : "");
+        row.innerHTML = `
+          <span class="event-time">${clockLabel(e.frame)}</span>
+          <span>
+            <div class="event-type">${e.team} ${e.type}</div>
+            <div class="event-detail">${e.label}</div>
+          </span>`;
+        row.addEventListener("click", () => seek(e.frame));
+        eventList.appendChild(row);
+      }
+    }
+
+    function drawTimeline() {
+      const size = resizeCanvas(timeline, tctx);
+      tctx.clearRect(0, 0, size.width, size.height);
+      const y = Math.round(size.height / 2);
+      tctx.strokeStyle = "#33404c";
+      tctx.lineWidth = 2;
+      tctx.beginPath();
+      tctx.moveTo(0, y);
+      tctx.lineTo(size.width, y);
+      tctx.stroke();
+      for (const ev of data.events) {
+        const x = (ev.frame / (data.meta.frames - 1)) * size.width;
+        tctx.strokeStyle = colors.event[ev.type] || "#9da8b2";
+        tctx.lineWidth = ev.type === "SHOT" ? 3 : 1;
+        tctx.beginPath();
+        tctx.moveTo(x, 4);
+        tctx.lineTo(x, size.height - 4);
+        tctx.stroke();
+      }
+      const playX = (state.frame / (data.meta.frames - 1)) * size.width;
+      tctx.strokeStyle = "#ffffff";
+      tctx.lineWidth = 2;
+      tctx.beginPath();
+      tctx.moveTo(playX, 0);
+      tctx.lineTo(playX, size.height);
+      tctx.stroke();
+    }
+
+    function seek(frame) {
+      state.frame = Math.max(0, Math.min(data.meta.frames - 1, Math.round(frame)));
+      drawFrame();
+    }
+
+    function step(delta) {
+      seek(state.frame + delta);
+    }
+
+    function togglePlay() {
+      state.playing = !state.playing;
+      playBtn.textContent = state.playing ? "Pause" : "Play";
+      state.lastTs = 0;
+      requestAnimationFrame(loop);
+    }
+
+    function loop(ts) {
+      if (!state.playing) return;
+      if (!state.lastTs) state.lastTs = ts;
+      const dt = Math.min(0.25, (ts - state.lastTs) / 1000);
+      state.lastTs = ts;
+      const speed = Number(speedSel.value);
+      state.carry += data.meta.fps * speed * dt;
+      const advance = Math.floor(state.carry);
+      if (advance > 0) {
+        state.carry -= advance;
+        if (state.frame + advance >= data.meta.frames - 1) {
+          seek(data.meta.frames - 1);
+          state.playing = false;
+          playBtn.textContent = "Play";
+          return;
+        }
+        seek(state.frame + advance);
+      }
+      requestAnimationFrame(loop);
+    }
+
+    playBtn.addEventListener("click", togglePlay);
+    document.getElementById("back").addEventListener("click", () => step(-1));
+    document.getElementById("forward").addEventListener("click", () => step(1));
+    document.getElementById("prevEvent").addEventListener("click", () => {
+      const idx = Math.max(0, eventIndexAt(state.frame) - 1);
+      seek(data.events[idx].frame);
+    });
+    document.getElementById("nextEvent").addEventListener("click", () => {
+      const idx = Math.min(data.events.length - 1, eventIndexAt(state.frame) + 1);
+      seek(data.events[idx].frame);
+    });
+    scrubber.addEventListener("input", () => seek(Number(scrubber.value)));
+    timeline.addEventListener("click", event => {
+      const rect = timeline.getBoundingClientRect();
+      const pct = (event.clientX - rect.left) / rect.width;
+      seek(pct * (data.meta.frames - 1));
+    });
+    window.addEventListener("resize", drawFrame);
+    window.addEventListener("keydown", event => {
+      if (event.code === "Space") {
+        event.preventDefault();
+        togglePlay();
+      } else if (event.code === "ArrowLeft") {
+        step(-1);
+      } else if (event.code === "ArrowRight") {
+        step(1);
+      }
+    });
+
+    drawFrame();
+  </script>
+</body>
+</html>

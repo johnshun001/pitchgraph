@@ -1,0 +1,1916 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Chelsea Side-by-Side Replay</title>
+  <link rel="icon" href="data:,">
+  <script src="replay_data.js"></script>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #090c10;
+      --surface: #10151b;
+      --surface-2: #141b22;
+      --surface-3: #0d1318;
+      --line: #26313b;
+      --line-soft: rgba(255, 255, 255, 0.08);
+      --text: #eef3f7;
+      --muted: #8d9aa6;
+      --home: #2ddf7f;
+      --away: #ffcc4d;
+      --ball: #f4f7fb;
+      --accent: #5ec8ff;
+      --danger: #ff6d5c;
+      --warn: #ffb65c;
+      --pitch: #13261f;
+    }
+    * { box-sizing: border-box; }
+    html, body { height: 100%; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      letter-spacing: 0;
+      overflow: hidden;
+    }
+    button, input, select { font: inherit; }
+    .app {
+      height: 100svh;
+      min-height: 700px;
+      display: grid;
+      grid-template-rows: 66px 136px minmax(0, 1fr) 92px;
+      background: var(--bg);
+    }
+    .topbar {
+      min-width: 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 22px;
+      padding: 0 18px 0 20px;
+      border-bottom: 1px solid var(--line);
+      background: #0b1015;
+    }
+    .title {
+      min-width: 0;
+      display: flex;
+      align-items: baseline;
+      gap: 12px;
+    }
+    h1 {
+      margin: 0;
+      font-size: 18px;
+      line-height: 1;
+      font-weight: 720;
+      white-space: nowrap;
+    }
+    .subtitle {
+      min-width: 0;
+      color: var(--muted);
+      font-size: 13px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .readout {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      color: #d5dde5;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+    .clock {
+      font-size: 18px;
+      font-weight: 740;
+      color: var(--text);
+    }
+    .badge {
+      height: 26px;
+      display: inline-flex;
+      align-items: center;
+      padding: 0 9px;
+      border: 1px solid var(--line);
+      background: var(--surface);
+      border-radius: 6px;
+      color: #c8d2db;
+      font-size: 12px;
+    }
+    .badge.strong {
+      border-color: rgba(94, 200, 255, 0.36);
+      color: #e9f6ff;
+      background: #0f1b23;
+    }
+    .dashboard {
+      min-width: 0;
+      display: grid;
+      grid-template-columns: minmax(330px, 0.95fr) minmax(280px, 1.1fr) minmax(250px, 0.8fr) minmax(230px, 0.72fr);
+      gap: 1px;
+      border-bottom: 1px solid var(--line);
+      background: var(--line);
+      overflow: hidden;
+    }
+    .metric-strip,
+    .chart-panel,
+    .source-panel {
+      min-width: 0;
+      min-height: 0;
+      background: #0b1015;
+    }
+    .metric-strip {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 1px;
+      background: var(--line-soft);
+    }
+    .metric {
+      min-width: 0;
+      padding: 8px 12px 7px;
+      background: #0b1015;
+    }
+    .metric span,
+    .chart-note,
+    .source-panel span {
+      display: block;
+      color: var(--muted);
+      font-size: 11px;
+      line-height: 1.25;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .metric strong {
+      display: block;
+      margin-top: 3px;
+      color: var(--text);
+      font-size: 18px;
+      line-height: 1.05;
+      font-weight: 760;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .metric em {
+      display: block;
+      margin-top: 3px;
+      color: #b7c3cd;
+      font-size: 11px;
+      line-height: 1.2;
+      font-style: normal;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .chart-panel {
+      display: grid;
+      grid-template-rows: 33px minmax(0, 1fr);
+      padding: 9px 12px 10px;
+    }
+    .chart-head {
+      min-width: 0;
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .chart-title {
+      color: #e7eef4;
+      font-size: 12px;
+      font-weight: 720;
+      white-space: nowrap;
+    }
+    .dashboard-canvas {
+      width: 100%;
+      height: 52px;
+      display: block;
+      cursor: pointer;
+    }
+    .mix-bars {
+      min-width: 0;
+      display: grid;
+      gap: 7px;
+      align-content: center;
+    }
+    .mix-row {
+      min-width: 0;
+      display: grid;
+      grid-template-columns: 66px minmax(0, 1fr) 44px;
+      align-items: center;
+      gap: 8px;
+      color: #cbd5de;
+      font-size: 11px;
+    }
+    .mix-track {
+      height: 6px;
+      overflow: hidden;
+      background: #1a252e;
+      border-radius: 999px;
+    }
+    .mix-fill {
+      display: block;
+      width: 0;
+      height: 100%;
+      border-radius: inherit;
+      transition: width 180ms ease;
+    }
+    .mix-fill.home { background: var(--home); }
+    .mix-fill.away { background: var(--away); }
+    .mix-fill.unknown { background: #63717d; }
+    .mix-fill.left { background: #9bd7ff; }
+    .mix-fill.center { background: var(--accent); }
+    .mix-fill.right { background: #c7f2d9; }
+    .source-panel {
+      display: grid;
+      grid-template-rows: auto 1fr auto;
+      gap: 7px;
+      padding: 10px 12px;
+    }
+    .source-panel strong {
+      color: #e7eef4;
+      font-size: 12px;
+      line-height: 1.25;
+      font-weight: 720;
+    }
+    .source-panel p {
+      margin: 0;
+      color: #c3ced8;
+      font-size: 12px;
+      line-height: 1.35;
+    }
+    .source-panel code {
+      color: #e9f6ff;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+      font-size: 11px;
+    }
+    .workspace {
+      min-height: 0;
+      min-width: 0;
+      display: grid;
+      grid-template-columns: minmax(420px, 1fr) minmax(420px, 1fr);
+      background: #05080b;
+    }
+    .pane {
+      min-width: 0;
+      min-height: 0;
+      display: grid;
+      grid-template-rows: 42px minmax(0, 1fr);
+      border-right: 1px solid var(--line);
+      background: var(--surface);
+    }
+    .pane:last-child { border-right: 0; }
+    .pane-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 0 14px;
+      border-bottom: 1px solid var(--line);
+      background: #0d1318;
+    }
+    .pane-title {
+      font-size: 13px;
+      font-weight: 720;
+      color: #e7eef4;
+    }
+    .pane-meta {
+      min-width: 0;
+      color: var(--muted);
+      font-size: 12px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .video-stage,
+    .graph-stage {
+      min-height: 0;
+      min-width: 0;
+      position: relative;
+      display: grid;
+      place-items: center;
+      background: #05080b;
+      overflow: hidden;
+    }
+    .video-stage video,
+    .frame-image {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      object-fit: contain;
+      background: #000;
+      transition: opacity 160ms ease;
+    }
+    .video-stage video {
+      opacity: 0;
+      pointer-events: none;
+    }
+    .video-stage.video-ready video {
+      opacity: 1;
+      pointer-events: auto;
+    }
+    .frame-image {
+      opacity: 1;
+    }
+    .video-stage.video-ready .frame-image {
+      opacity: 0;
+    }
+    .video-mode {
+      position: absolute;
+      left: 14px;
+      top: 14px;
+      padding: 7px 9px;
+      border: 1px solid var(--line-soft);
+      background: rgba(7, 10, 13, 0.72);
+      color: #ced7df;
+      font-size: 12px;
+      backdrop-filter: blur(8px);
+    }
+    .video-stage.video-ready .video-mode {
+      display: none;
+    }
+    #pitch {
+      width: 100%;
+      height: 100%;
+      display: block;
+      background: #07100d;
+    }
+    .legend {
+      position: absolute;
+      left: 14px;
+      bottom: 14px;
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 13px;
+      padding: 7px 9px;
+      border: 1px solid var(--line-soft);
+      background: rgba(7, 10, 13, 0.72);
+      color: #ced7df;
+      font-size: 12px;
+      backdrop-filter: blur(8px);
+    }
+    .key {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+    .status {
+      position: absolute;
+      top: 12px;
+      right: 12px;
+      display: grid;
+      gap: 6px;
+      min-width: 178px;
+      padding: 10px;
+      border: 1px solid var(--line-soft);
+      background: rgba(7, 10, 13, 0.76);
+      backdrop-filter: blur(8px);
+    }
+    .status-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .status-row strong {
+      color: var(--text);
+      font-weight: 720;
+    }
+    .inspector {
+      position: absolute;
+      left: 14px;
+      top: 14px;
+      width: min(310px, calc(100% - 28px));
+      border: 1px solid var(--line-soft);
+      background: rgba(7, 10, 13, 0.76);
+      color: var(--text);
+      backdrop-filter: blur(8px);
+      transform: translateY(0);
+      transition: opacity 160ms ease, transform 160ms ease;
+    }
+    .inspector-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 10px 11px 8px;
+      border-bottom: 1px solid var(--line-soft);
+    }
+    .inspector-player {
+      font-size: 14px;
+      font-weight: 760;
+      color: #f5f9fc;
+      white-space: nowrap;
+    }
+    .source-pill {
+      height: 22px;
+      display: inline-flex;
+      align-items: center;
+      padding: 0 8px;
+      border: 1px solid var(--line-soft);
+      border-radius: 999px;
+      color: #cfd8df;
+      font-size: 11px;
+      white-space: nowrap;
+    }
+    .source-pill.observed {
+      border-color: rgba(45, 223, 127, 0.44);
+      color: #cbf8df;
+    }
+    .source-pill.carried,
+    .source-pill.estimated {
+      color: #cad0d6;
+    }
+    .inspector-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 1px;
+      background: var(--line-soft);
+    }
+    .inspector-cell {
+      min-width: 0;
+      padding: 8px 10px 9px;
+      background: rgba(10, 15, 20, 0.86);
+    }
+    .inspector-cell span {
+      display: block;
+      color: var(--muted);
+      font-size: 10px;
+      line-height: 1.2;
+      white-space: nowrap;
+    }
+    .inspector-cell strong {
+      display: block;
+      margin-top: 3px;
+      color: var(--text);
+      font-size: 13px;
+      line-height: 1.1;
+      font-variant-numeric: tabular-nums;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .controls {
+      min-width: 0;
+      display: grid;
+      grid-template-columns: auto minmax(180px, 1fr) auto auto;
+      align-items: center;
+      gap: 14px;
+      padding: 12px 18px 14px;
+      border-top: 1px solid var(--line);
+      background: #0b1015;
+    }
+    .transport {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .btn {
+      height: 36px;
+      min-width: 38px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border: 1px solid #33414d;
+      border-radius: 6px;
+      background: #111923;
+      color: var(--text);
+      cursor: pointer;
+      transition: background 140ms ease, border-color 140ms ease, transform 140ms ease;
+    }
+    .btn:hover {
+      border-color: var(--accent);
+      background: #172230;
+      transform: translateY(-1px);
+    }
+    .btn.primary {
+      min-width: 78px;
+      background: #e8f7ff;
+      border-color: #e8f7ff;
+      color: #071018;
+      font-weight: 760;
+    }
+    .timeline {
+      min-width: 0;
+      display: grid;
+      grid-template-rows: 18px 28px;
+      gap: 6px;
+    }
+    #timelineCanvas {
+      width: 100%;
+      height: 18px;
+      display: block;
+    }
+    #scrubber {
+      width: 100%;
+      accent-color: var(--accent);
+    }
+    .settings {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      color: var(--muted);
+      font-size: 12px;
+      white-space: nowrap;
+    }
+    .layer-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      color: var(--muted);
+      font-size: 12px;
+      white-space: nowrap;
+    }
+    .toggle {
+      height: 34px;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 0 9px;
+      border: 1px solid #33414d;
+      border-radius: 6px;
+      background: #111923;
+      color: #d6dee5;
+      cursor: pointer;
+      user-select: none;
+      transition: border-color 140ms ease, background 140ms ease;
+    }
+    .toggle:hover {
+      border-color: rgba(94, 200, 255, 0.7);
+      background: #172230;
+    }
+    .toggle input {
+      width: 14px;
+      height: 14px;
+      margin: 0;
+      accent-color: var(--accent);
+    }
+    select {
+      height: 34px;
+      border: 1px solid #33414d;
+      border-radius: 6px;
+      background: #111923;
+      color: var(--text);
+      padding: 0 28px 0 10px;
+    }
+    @media (max-width: 1220px) {
+      .app {
+        grid-template-rows: 66px 249px minmax(0, 1fr) 92px;
+      }
+      .dashboard {
+        grid-template-columns: minmax(330px, 1fr) minmax(280px, 1fr);
+        grid-template-rows: 136px 112px;
+      }
+    }
+    @media (max-width: 960px) {
+      body { overflow: auto; }
+      .app {
+        min-height: 1180px;
+        height: auto;
+        grid-template-rows: 116px auto auto 158px;
+      }
+      .topbar {
+        align-items: flex-start;
+        justify-content: center;
+        flex-direction: column;
+        gap: 8px;
+        padding: 12px 14px;
+      }
+      .title {
+        width: 100%;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 4px;
+      }
+      h1 {
+        max-width: 100%;
+        font-size: 17px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .subtitle {
+        width: 100%;
+        font-size: 12px;
+      }
+      .readout {
+        width: 100%;
+        gap: 8px;
+        overflow-x: auto;
+        padding-bottom: 2px;
+      }
+      .clock,
+      .badge {
+        flex: 0 0 auto;
+      }
+      .clock {
+        font-size: 17px;
+      }
+      .dashboard {
+        grid-template-columns: 1fr;
+        grid-template-rows: auto;
+      }
+      .metric-strip {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .chart-panel {
+        min-height: 112px;
+      }
+      .source-panel {
+        min-height: 108px;
+      }
+      .workspace {
+        grid-template-columns: 1fr;
+        grid-template-rows: minmax(320px, 48svh) minmax(460px, 62svh);
+      }
+      .pane {
+        border-right: 0;
+        border-bottom: 1px solid var(--line);
+      }
+      .controls {
+        grid-template-columns: 1fr;
+        gap: 10px;
+      }
+      .layer-controls {
+        overflow-x: auto;
+        padding-bottom: 2px;
+      }
+      .inspector {
+        left: 10px;
+        top: 10px;
+        width: min(280px, calc(100% - 20px));
+      }
+      .status {
+        top: auto;
+        right: 10px;
+        bottom: 54px;
+        min-width: 160px;
+      }
+      .settings {
+        justify-content: space-between;
+      }
+    }
+    @media (max-width: 560px) {
+      .metric-strip {
+        grid-template-columns: 1fr;
+      }
+      .metric strong {
+        font-size: 17px;
+      }
+      .mix-row {
+        grid-template-columns: 58px minmax(0, 1fr) 40px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <header class="topbar">
+      <div class="title">
+        <h1 id="title">Side-by-Side Replay</h1>
+        <span id="subtitle" class="subtitle"></span>
+      </div>
+      <div class="readout">
+        <span id="clock" class="clock">00:00:00</span>
+        <span id="frameBadge" class="badge">frame 0</span>
+        <span id="sampleBadge" class="badge">sample</span>
+        <span id="coverageBadge" class="badge strong">0/22 observed</span>
+      </div>
+    </header>
+
+    <section class="dashboard" aria-label="Replay dashboard">
+      <div class="metric-strip" aria-label="Replay coverage metrics">
+        <div class="metric">
+          <span>Mean observed</span>
+          <strong id="dashMeanObserved">0.0 / 22</strong>
+          <em id="dashPeakObserved">peak 0 players</em>
+        </div>
+        <div class="metric">
+          <span>Ball observed</span>
+          <strong id="dashBallObserved">0%</strong>
+          <em id="dashBallFrames">0 sampled frames</em>
+        </div>
+        <div class="metric">
+          <span>Best review window</span>
+          <strong id="dashBestWindow">00:00</strong>
+          <em id="dashBestWindowNote">coverage peak</em>
+        </div>
+        <div class="metric">
+          <span>Ghost mix</span>
+          <strong id="dashGhostMix">0 carried</strong>
+          <em id="dashGhostNote">0 estimated avg</em>
+        </div>
+      </div>
+      <div class="chart-panel">
+        <div class="chart-head">
+          <span class="chart-title">Coverage Timeline</span>
+          <span id="coverageChartNote" class="chart-note">click to seek</span>
+        </div>
+        <canvas id="coverageChart" class="dashboard-canvas" aria-label="Observed player and ball coverage timeline"></canvas>
+      </div>
+      <div class="chart-panel">
+        <div class="chart-head">
+          <span class="chart-title">Replay Mix</span>
+          <span id="mixNote" class="chart-note">proxy + ball lane</span>
+        </div>
+        <div class="mix-bars" aria-label="Replay mix breakdown">
+          <div class="mix-row"><span>Home</span><div class="mix-track"><i id="homeProxyFill" class="mix-fill home"></i></div><strong id="homeProxyPct">0%</strong></div>
+          <div class="mix-row"><span>Away</span><div class="mix-track"><i id="awayProxyFill" class="mix-fill away"></i></div><strong id="awayProxyPct">0%</strong></div>
+          <div class="mix-row"><span>Unknown</span><div class="mix-track"><i id="unknownProxyFill" class="mix-fill unknown"></i></div><strong id="unknownProxyPct">0%</strong></div>
+          <div class="mix-row"><span>Center</span><div class="mix-track"><i id="centerThirdFill" class="mix-fill center"></i></div><strong id="centerThirdPct">0%</strong></div>
+        </div>
+      </div>
+      <div class="source-panel">
+        <span>Source</span>
+        <p id="sourceSummary">replay data loading</p>
+        <code id="sourcePath">replay_data.js</code>
+      </div>
+    </section>
+
+    <section class="workspace">
+      <section class="pane">
+        <div class="pane-head">
+          <span class="pane-title">Broadcast</span>
+          <span id="videoMeta" class="pane-meta"></span>
+        </div>
+        <div id="videoStage" class="video-stage">
+          <video id="matchVideo" controls playsinline preload="metadata"></video>
+          <img id="realFrame" class="frame-image" alt="">
+          <div id="videoMode" class="video-mode">sampled broadcast frame</div>
+        </div>
+      </section>
+
+      <section class="pane">
+        <div class="pane-head">
+          <span class="pane-title">Graph Replay</span>
+          <span id="graphMeta" class="pane-meta"></span>
+        </div>
+        <div class="graph-stage">
+          <canvas id="pitch"></canvas>
+          <div id="playerInspector" class="inspector">
+            <div class="inspector-head">
+              <span id="inspectorPlayer" class="inspector-player">none</span>
+              <span id="inspectorSource" class="source-pill">source</span>
+            </div>
+            <div class="inspector-grid">
+              <div class="inspector-cell"><span>Speed</span><strong id="inspectorSpeed">n/a</strong></div>
+              <div class="inspector-cell"><span>Ball</span><strong id="inspectorBall">n/a</strong></div>
+              <div class="inspector-cell"><span>Pressure</span><strong id="inspectorPressure">n/a</strong></div>
+              <div class="inspector-cell"><span>Confidence</span><strong id="inspectorConfidence">n/a</strong></div>
+              <div class="inspector-cell"><span>Choice</span><strong id="inspectorChoice">n/a</strong></div>
+              <div class="inspector-cell"><span>Missing</span><strong id="inspectorMissing">n/a</strong></div>
+            </div>
+          </div>
+          <div class="status">
+            <div class="status-row"><span>Observed</span><strong id="observedStat">0</strong></div>
+            <div class="status-row"><span>Ghost</span><strong id="ghostStat">0</strong></div>
+            <div class="status-row"><span>Ball</span><strong id="ballStat">held</strong></div>
+            <div class="status-row"><span>Nearest</span><strong id="nearestStat">unknown</strong></div>
+            <div class="status-row"><span>Proxy</span><strong id="proxyStat">unknown</strong></div>
+            <div class="status-row"><span>Focus</span><strong id="focusStat">none</strong></div>
+            <div class="status-row"><span>Options</span><strong id="optionStat">n/a</strong></div>
+          </div>
+          <div class="legend">
+            <span class="key"><span class="dot" style="background: var(--home)"></span>Home</span>
+            <span class="key"><span class="dot" style="background: var(--away)"></span>Away</span>
+            <span class="key"><span class="dot" style="background: #aab2bb; opacity: 0.46"></span>Ghost</span>
+            <span class="key"><span class="dot" style="background: var(--ball)"></span>Ball</span>
+            <span class="key"><span class="dot" style="background: #f0c84b"></span>Options</span>
+          </div>
+        </div>
+      </section>
+    </section>
+
+    <footer class="controls">
+      <div class="transport">
+        <button id="playBtn" class="btn primary" type="button" aria-label="Play or pause">Play</button>
+        <button id="backBtn" class="btn" type="button" aria-label="Back 30 seconds">-30</button>
+        <button id="fwdBtn" class="btn" type="button" aria-label="Forward 30 seconds">+30</button>
+      </div>
+      <div class="timeline">
+        <canvas id="timelineCanvas"></canvas>
+        <input id="scrubber" type="range" min="0" max="0" step="0.1" value="0" aria-label="Replay position">
+      </div>
+      <div class="layer-controls">
+        <label class="toggle" for="ghostToggle"><input id="ghostToggle" type="checkbox" checked>Ghosts</label>
+        <label class="toggle" for="labelToggle"><input id="labelToggle" type="checkbox" checked>Labels</label>
+        <label class="toggle" for="edgeToggle"><input id="edgeToggle" type="checkbox" checked>Edges</label>
+        <label class="toggle" for="optionToggle"><input id="optionToggle" type="checkbox" checked>Options</label>
+      </div>
+      <div class="settings">
+        <span id="qualityText">tracking</span>
+        <label for="speed">Speed</label>
+        <select id="speed" aria-label="Playback speed">
+          <option value="0.5">0.5x</option>
+          <option value="1" selected>1x</option>
+          <option value="1.5">1.5x</option>
+          <option value="2">2x</option>
+          <option value="4">4x</option>
+        </select>
+      </div>
+    </footer>
+  </main>
+
+  <script>
+    const data = window.REPLAY_DATA;
+    const videoStage = document.getElementById("videoStage");
+    const video = document.getElementById("matchVideo");
+    const realFrame = document.getElementById("realFrame");
+    const pitch = document.getElementById("pitch");
+    const ctx = pitch.getContext("2d");
+    const timeline = document.getElementById("timelineCanvas");
+    const tctx = timeline.getContext("2d");
+    const scrubber = document.getElementById("scrubber");
+    const playBtn = document.getElementById("playBtn");
+    const speed = document.getElementById("speed");
+    const clockEl = document.getElementById("clock");
+    const frameBadge = document.getElementById("frameBadge");
+    const sampleBadge = document.getElementById("sampleBadge");
+    const coverageBadge = document.getElementById("coverageBadge");
+    const observedStat = document.getElementById("observedStat");
+    const ghostStat = document.getElementById("ghostStat");
+    const ballStat = document.getElementById("ballStat");
+    const nearestStat = document.getElementById("nearestStat");
+    const proxyStat = document.getElementById("proxyStat");
+    const focusStat = document.getElementById("focusStat");
+    const optionStat = document.getElementById("optionStat");
+    const ghostToggle = document.getElementById("ghostToggle");
+    const labelToggle = document.getElementById("labelToggle");
+    const edgeToggle = document.getElementById("edgeToggle");
+    const optionToggle = document.getElementById("optionToggle");
+    const inspectorPlayer = document.getElementById("inspectorPlayer");
+    const inspectorSource = document.getElementById("inspectorSource");
+    const inspectorSpeed = document.getElementById("inspectorSpeed");
+    const inspectorBall = document.getElementById("inspectorBall");
+    const inspectorPressure = document.getElementById("inspectorPressure");
+    const inspectorConfidence = document.getElementById("inspectorConfidence");
+    const inspectorChoice = document.getElementById("inspectorChoice");
+    const inspectorMissing = document.getElementById("inspectorMissing");
+    const coverageChart = document.getElementById("coverageChart");
+    const coverageCtx = coverageChart.getContext("2d");
+    const dashMeanObserved = document.getElementById("dashMeanObserved");
+    const dashPeakObserved = document.getElementById("dashPeakObserved");
+    const dashBallObserved = document.getElementById("dashBallObserved");
+    const dashBallFrames = document.getElementById("dashBallFrames");
+    const dashBestWindow = document.getElementById("dashBestWindow");
+    const dashBestWindowNote = document.getElementById("dashBestWindowNote");
+    const dashGhostMix = document.getElementById("dashGhostMix");
+    const dashGhostNote = document.getElementById("dashGhostNote");
+    const coverageChartNote = document.getElementById("coverageChartNote");
+    const mixNote = document.getElementById("mixNote");
+    const sourceSummary = document.getElementById("sourceSummary");
+    const sourcePath = document.getElementById("sourcePath");
+    const mixEls = {
+      home: {
+        fill: document.getElementById("homeProxyFill"),
+        pct: document.getElementById("homeProxyPct")
+      },
+      away: {
+        fill: document.getElementById("awayProxyFill"),
+        pct: document.getElementById("awayProxyPct")
+      },
+      unknown: {
+        fill: document.getElementById("unknownProxyFill"),
+        pct: document.getElementById("unknownProxyPct")
+      },
+      center: {
+        fill: document.getElementById("centerThirdFill"),
+        pct: document.getElementById("centerThirdPct")
+      }
+    };
+
+    const colors = {
+      home: "#2ddf7f",
+      away: "#ffcc4d",
+      ball: "#f4f7fb",
+      accent: "#5ec8ff",
+      pitch: "#13261f",
+      pitchAlt: "#193326",
+      line: "rgba(232, 240, 246, 0.72)",
+      graph: "rgba(94, 200, 255, 0.28)",
+      text: "#eef3f7",
+      muted: "#8d9aa6",
+      ghost: "#aab2bb",
+      ghostStroke: "rgba(232, 240, 246, 0.5)",
+      danger: "#ff6d5c",
+      option: "#f0c84b",
+      commit: "#fff0a8",
+      senseMate: "rgba(94, 200, 255, 0.7)",
+      senseOpponent: "rgba(255, 109, 92, 0.72)"
+    };
+
+    const times = data.frames.map(frame => frame ? frame.time : 0);
+    const frameCount = data.meta.frames;
+    const dashboard = buildDashboardModel(data);
+    let activeFrame = 0;
+    let dragging = false;
+    let replayTime = 0;
+    let videoReady = false;
+    let fallbackPlaying = false;
+    let fallbackTimer = null;
+    let fallbackLastTick = 0;
+    let hoverPlayerId = null;
+    let selectedPlayerId = null;
+    let latestPlayerPoints = [];
+
+    document.getElementById("title").textContent = data.meta.title;
+    document.getElementById("subtitle").textContent = data.meta.subtitle;
+    document.getElementById("videoMeta").textContent = `${data.meta.startLabel} to ${formatTime(data.meta.durationS)}`;
+    document.getElementById("graphMeta").textContent = `${data.meta.playerSlots || data.meta.trackedPlayers} player slots`;
+    document.getElementById("qualityText").textContent = `${data.meta.sampleIntervalS}s sample`;
+    updateSampleBadge();
+    renderDashboardSummary();
+    video.src = data.meta.videoSrc;
+    video.load();
+    video.playbackRate = Number(speed.value);
+
+    const layerState = {
+      ghosts: ghostToggle.checked,
+      labels: labelToggle.checked,
+      edges: edgeToggle.checked,
+      options: optionToggle.checked
+    };
+
+    function clampTime(seconds) {
+      return Math.max(0, Math.min(data.meta.durationS, Number(seconds) || 0));
+    }
+
+    function formatTime(seconds) {
+      seconds = Math.max(0, Math.floor(seconds || 0));
+      const h = String(Math.floor(seconds / 3600)).padStart(2, "0");
+      const m = String(Math.floor((seconds % 3600) / 60)).padStart(2, "0");
+      const s = String(seconds % 60).padStart(2, "0");
+      return `${h}:${m}:${s}`;
+    }
+
+    function formatShortTime(seconds) {
+      seconds = Math.max(0, Math.floor(seconds || 0));
+      const h = Math.floor(seconds / 3600);
+      const m = Math.floor((seconds % 3600) / 60);
+      const s = String(seconds % 60).padStart(2, "0");
+      if (h > 0) return `${h}:${String(m).padStart(2, "0")}:${s}`;
+      return `${m}:${s}`;
+    }
+
+    function stat(value, suffix = "") {
+      const number = Number(value);
+      if (!Number.isFinite(number)) return "n/a";
+      return `${number.toFixed(Math.abs(number) >= 10 ? 1 : 2)}${suffix}`;
+    }
+
+    function pct(value, digits = 0) {
+      const number = Number(value);
+      if (!Number.isFinite(number)) return "0%";
+      return `${(number * 100).toFixed(digits)}%`;
+    }
+
+    function average(frames, accessor) {
+      if (!frames.length) return 0;
+      return frames.reduce((total, frame) => total + (Number(accessor(frame)) || 0), 0) / frames.length;
+    }
+
+    function countBy(frames, accessor) {
+      const counts = {};
+      for (const frame of frames) {
+        const key = accessor(frame) || "unknown";
+        counts[key] = (counts[key] || 0) + 1;
+      }
+      return counts;
+    }
+
+    function bestWindow(frames, windowSeconds, accessor) {
+      let best = {
+        start: 0,
+        end: Math.min(windowSeconds, data.meta.durationS),
+        score: -Infinity,
+        frames: 0
+      };
+      for (let start = 0; start <= data.meta.durationS; start += windowSeconds) {
+        const end = Math.min(data.meta.durationS, start + windowSeconds);
+        const bucket = frames.filter(frame => {
+          const time = Number(frame.time) || 0;
+          return time >= start && time < end;
+        });
+        if (!bucket.length) continue;
+        const score = average(bucket, accessor);
+        if (score > best.score) {
+          best = { start, end, score, frames: bucket.length };
+        }
+      }
+      return best;
+    }
+
+    function buildDashboardModel(sourceData) {
+      const frames = sourceData.frames.filter(Boolean);
+      const slotCount = sourceData.meta.playerSlots || sourceData.meta.trackedPlayers || 22;
+      const ballObservedFrames = frames.filter(frame => frame.ballObserved).length;
+      const observedValues = frames.map(frame => Number(frame.observedPlayers ?? frame.visiblePlayers) || 0);
+      const peakObserved = Math.max(0, ...observedValues);
+      const meanObserved = average(frames, frame => frame.observedPlayers ?? frame.visiblePlayers);
+      const meanCarried = average(frames, frame => frame.carriedPlayers);
+      const meanEstimated = average(frames, frame => frame.estimatedPlayers);
+      const possessionCounts = countBy(frames, frame => frame.possessionProxyTeam);
+      const widthThirdCounts = countBy(frames, frame => frame.ballWidthThird);
+      const lengthThirdCounts = countBy(frames, frame => frame.ballLengthThird);
+      return {
+        frames,
+        slotCount,
+        ballObservedFrames,
+        ballObservedPct: frames.length ? ballObservedFrames / frames.length : 0,
+        meanObserved,
+        peakObserved,
+        meanCarried,
+        meanEstimated,
+        possessionCounts,
+        widthThirdCounts,
+        lengthThirdCounts,
+        bestObservedWindow: bestWindow(frames, 300, frame => frame.observedPlayers ?? frame.visiblePlayers),
+        bestBallWindow: bestWindow(frames, 300, frame => frame.ballObserved ? 1 : 0)
+      };
+    }
+
+    function setMixBar(key, value) {
+      const target = mixEls[key];
+      if (!target) return;
+      const width = Math.max(0, Math.min(1, Number(value) || 0));
+      target.fill.style.width = `${width * 100}%`;
+      target.pct.textContent = pct(width);
+    }
+
+    function renderDashboardSummary() {
+      dashMeanObserved.textContent = `${dashboard.meanObserved.toFixed(1)} / ${dashboard.slotCount}`;
+      dashPeakObserved.textContent = `peak ${dashboard.peakObserved} players`;
+      dashBallObserved.textContent = pct(dashboard.ballObservedPct, 1);
+      dashBallFrames.textContent = `${dashboard.ballObservedFrames} sampled frames`;
+      dashBestWindow.textContent = `${formatShortTime(dashboard.bestObservedWindow.start)}-${formatShortTime(dashboard.bestObservedWindow.end)}`;
+      dashBestWindowNote.textContent = `${dashboard.bestObservedWindow.score.toFixed(1)} observed avg`;
+      dashGhostMix.textContent = `${dashboard.meanCarried.toFixed(1)} carried`;
+      dashGhostNote.textContent = `${dashboard.meanEstimated.toFixed(1)} estimated avg`;
+
+      const totalFrames = dashboard.frames.length || 1;
+      setMixBar("home", (dashboard.possessionCounts.home || 0) / totalFrames);
+      setMixBar("away", (dashboard.possessionCounts.away || 0) / totalFrames);
+      setMixBar("unknown", (dashboard.possessionCounts.unknown || 0) / totalFrames);
+      setMixBar("center", (dashboard.widthThirdCounts.center || 0) / totalFrames);
+
+      sourceSummary.textContent = `${totalFrames} sampled frames, ${data.meta.sampleIntervalS}s interval, ${dashboard.slotCount} display slots. Ghost players are inferred context.`;
+      sourcePath.textContent = `${data.meta.matchId || "match"} / replay_data.js`;
+    }
+
+    function drawCoverageChart() {
+      const size = resizeCanvas(coverageChart, coverageCtx);
+      coverageCtx.clearRect(0, 0, size.width, size.height);
+      const padX = 2;
+      const baseline = size.height - 10;
+      const chartHeight = Math.max(20, size.height - 18);
+      coverageCtx.fillStyle = "#111923";
+      coverageCtx.fillRect(0, 0, size.width, size.height);
+
+      const startX = (dashboard.bestObservedWindow.start / data.meta.durationS) * size.width;
+      const endX = (dashboard.bestObservedWindow.end / data.meta.durationS) * size.width;
+      coverageCtx.fillStyle = "rgba(94, 200, 255, 0.08)";
+      coverageCtx.fillRect(startX, 0, Math.max(2, endX - startX), size.height);
+
+      coverageCtx.strokeStyle = "#30404e";
+      coverageCtx.lineWidth = 1;
+      coverageCtx.beginPath();
+      coverageCtx.moveTo(padX, baseline + 0.5);
+      coverageCtx.lineTo(size.width - padX, baseline + 0.5);
+      coverageCtx.stroke();
+
+      for (const frame of dashboard.frames) {
+        const x = ((Number(frame.time) || 0) / data.meta.durationS) * size.width;
+        const observed = Number(frame.observedPlayers ?? frame.visiblePlayers) || 0;
+        const height = Math.max(2, (observed / dashboard.slotCount) * chartHeight);
+        coverageCtx.strokeStyle = frame.ballObserved ? colors.accent : "rgba(141,154,166,0.52)";
+        coverageCtx.lineWidth = frame.ballObserved ? 2 : 1;
+        coverageCtx.beginPath();
+        coverageCtx.moveTo(x, baseline);
+        coverageCtx.lineTo(x, baseline - height);
+        coverageCtx.stroke();
+      }
+
+      const markerX = (replayTime / data.meta.durationS) * size.width;
+      coverageCtx.strokeStyle = "#ffffff";
+      coverageCtx.lineWidth = 2;
+      coverageCtx.beginPath();
+      coverageCtx.moveTo(markerX, 0);
+      coverageCtx.lineTo(markerX, size.height);
+      coverageCtx.stroke();
+    }
+
+    function updateDashboardFrame(frame) {
+      const observedCount = Number(frame.observedPlayers ?? frame.visiblePlayers) || 0;
+      const ballLabel = frame.ballObserved ? "ball observed" : "ball held";
+      const proxy = frame.possessionProxyTeam || "unknown";
+      const ghostCount = Number(frame.ghostPlayers);
+      coverageChartNote.textContent = `${observedCount}/${dashboard.slotCount} observed, ${ballLabel}`;
+      mixNote.textContent = `${proxy} proxy, ${frame.ballLengthThird || "unknown"} lane`;
+      dashGhostNote.textContent = Number.isFinite(ghostCount)
+        ? `${ghostCount} ghosts now`
+        : `${dashboard.meanEstimated.toFixed(1)} estimated avg`;
+      drawCoverageChart();
+    }
+
+    function sourceLabel(source) {
+      if (source === "observed") return "observed";
+      if (source === "carried") return "carried ghost";
+      return "estimated ghost";
+    }
+
+    function isCompactLayout() {
+      return window.matchMedia("(max-width: 520px)").matches;
+    }
+
+    function updateSampleBadge() {
+      sampleBadge.textContent = isCompactLayout() ? `${data.meta.stride}f` : `${data.meta.stride} stride`;
+    }
+
+    function findNearestPoint(clientX, clientY) {
+      const rect = pitch.getBoundingClientRect();
+      const x = clientX - rect.left;
+      const y = clientY - rect.top;
+      let nearest = null;
+      let nearestDistance = Infinity;
+      for (const point of latestPlayerPoints) {
+        const distance = Math.hypot(point.screen.x - x, point.screen.y - y);
+        if (distance < nearestDistance) {
+          nearest = point;
+          nearestDistance = distance;
+        }
+      }
+      return nearestDistance <= 18 ? nearest : null;
+    }
+
+    function updateInspector(point) {
+      if (!point) {
+        inspectorPlayer.textContent = "none";
+        inspectorSource.textContent = "source";
+        inspectorSource.className = "source-pill";
+        inspectorSpeed.textContent = "n/a";
+        inspectorBall.textContent = "n/a";
+        inspectorPressure.textContent = "n/a";
+        inspectorConfidence.textContent = "n/a";
+        inspectorChoice.textContent = "n/a";
+        inspectorMissing.textContent = "n/a";
+        return;
+      }
+      const player = point.player;
+      const gnn = player.gnn || {};
+      inspectorPlayer.textContent = player.label || player.id || "player";
+      inspectorSource.textContent = sourceLabel(player.source || "observed");
+      inspectorSource.className = `source-pill ${player.source || "observed"}`;
+      inspectorSpeed.textContent = stat(player.speedYdS ?? gnn.body?.speed, " yd/s");
+      inspectorBall.textContent = stat(gnn.ball?.distYd, " yd");
+      const pressureCount = Array.isArray(gnn.neighbors)
+        ? gnn.neighbors.filter(n => !n.sameTeam && Number(n.distYd) < 18).length
+        : NaN;
+      inspectorPressure.textContent = Number.isFinite(pressureCount) ? `${pressureCount} near` : "n/a";
+      inspectorConfidence.textContent = Number.isFinite(Number(player.confidence))
+        ? `${Math.round(Number(player.confidence) * 100)}%`
+        : "n/a";
+      inspectorChoice.textContent = stat(gnn.choiceSpreadYd, " yd");
+      inspectorMissing.textContent = player.missingForS == null ? "0s" : `${Math.round(Number(player.missingForS))}s`;
+    }
+
+    function resizeCanvas(canvas, context) {
+      const rect = canvas.getBoundingClientRect();
+      const dpr = Math.max(1, window.devicePixelRatio || 1);
+      const width = Math.max(1, Math.floor(rect.width * dpr));
+      const height = Math.max(1, Math.floor(rect.height * dpr));
+      if (canvas.width !== width || canvas.height !== height) {
+        canvas.width = width;
+        canvas.height = height;
+      }
+      context.setTransform(dpr, 0, 0, dpr, 0, 0);
+      return { width: rect.width, height: rect.height };
+    }
+
+    function lowerFrameForTime(seconds) {
+      let lo = 0;
+      let hi = frameCount - 1;
+      let ans = 0;
+      while (lo <= hi) {
+        const mid = (lo + hi) >> 1;
+        if ((times[mid] || 0) <= seconds) {
+          ans = mid;
+          lo = mid + 1;
+        } else {
+          hi = mid - 1;
+        }
+      }
+      return ans;
+    }
+
+    function nearestFrameForTime(seconds) {
+      const lo = lowerFrameForTime(seconds);
+      const hi = Math.min(frameCount - 1, lo + 1);
+      if (Math.abs((times[hi] || 0) - seconds) < Math.abs((times[lo] || 0) - seconds)) {
+        return hi;
+      }
+      return lo;
+    }
+
+    function lerp(a, b, t) {
+      return Number(a) + (Number(b) - Number(a)) * t;
+    }
+
+    function smoothStep(t) {
+      const x = Math.max(0, Math.min(1, t));
+      return x * x * (3 - 2 * x);
+    }
+
+    function stableNoise(key) {
+      let acc = 2166136261;
+      for (let i = 0; i < key.length; i++) {
+        acc ^= key.charCodeAt(i);
+        acc = Math.imul(acc, 16777619) >>> 0;
+      }
+      return (acc / 4294967295) * 2 - 1;
+    }
+
+    function finitePoint(point) {
+      return point && Number.isFinite(Number(point.x)) && Number.isFinite(Number(point.y));
+    }
+
+    function committedOption(player) {
+      const options = player && player.gnn && Array.isArray(player.gnn.options) ? player.gnn.options : [];
+      return options.find(option => option.committed) || options[0] || null;
+    }
+
+    function intentOffset(player, phase, sampleMoveYd) {
+      const gnn = player.gnn || {};
+      const next = gnn.nextVelocity || {};
+      const option = committedOption(player);
+      let dx = Number(next.vx) || 0;
+      let dy = Number(next.vy) || 0;
+      if (option && finitePoint(option)) {
+        dx = Number(option.x) - Number(player.x);
+        dy = Number(option.y) - Number(player.y);
+      }
+      const mag = Math.hypot(dx, dy);
+      if (mag < 0.05) return { x: 0, y: 0 };
+
+      const ux = dx / mag;
+      const uy = dy / mag;
+      const lx = -uy;
+      const ly = ux;
+      const source = player.source || "estimated";
+      const speed = Number(next.speed || gnn.body?.speed || 0);
+      const spread = Number(gnn.choiceSpreadYd || 0);
+      const confidence = Math.max(0, Math.min(1, Number(player.confidence) || 0));
+      const sourceBase = source === "observed" ? 0.9 : source === "carried" ? 1.6 : 2.15;
+      const samplePenalty = Math.min(1.5, sampleMoveYd * 0.08);
+      const amplitude = Math.max(
+        0.25,
+        Math.min(4.2, sourceBase + speed * 0.22 + spread * 0.16 + (1 - confidence) * 0.45 - samplePenalty)
+      );
+      const envelope = Math.sin(Math.PI * phase);
+      const wigglePhase = phase * Math.PI * 2 + stableNoise(String(player.id || "")) * Math.PI;
+      const lateral = Math.sin(wigglePhase) * amplitude * 0.22 * envelope;
+      return {
+        x: ux * amplitude * envelope + lx * lateral,
+        y: uy * amplitude * envelope + ly * lateral
+      };
+    }
+
+    function interpolatePlayer(player, nextPlayer, phase) {
+      const out = { ...player };
+      if (!finitePoint(player) && !finitePoint(nextPlayer)) return out;
+      if (!finitePoint(player)) return { ...nextPlayer };
+      if (!finitePoint(nextPlayer)) nextPlayer = player;
+
+      const eased = smoothStep(phase);
+      const x0 = Number(player.x);
+      const y0 = Number(player.y);
+      const x1 = Number(nextPlayer.x);
+      const y1 = Number(nextPlayer.y);
+      const sampleMove = Math.hypot(x1 - x0, y1 - y0);
+      const offset = intentOffset(player, phase, sampleMove);
+      out.x = Math.max(0, Math.min(data.pitch.widthYards, lerp(x0, x1, eased) + offset.x));
+      out.y = Math.max(0, Math.min(data.pitch.lengthYards, lerp(y0, y1, eased) + offset.y));
+      out.vxYdS = lerp(player.vxYdS || 0, nextPlayer.vxYdS || player.vxYdS || 0, eased);
+      out.vyYdS = lerp(player.vyYdS || 0, nextPlayer.vyYdS || player.vyYdS || 0, eased);
+      return out;
+    }
+
+    function interpolateBall(ball, nextBall, phase) {
+      if (!finitePoint(ball) && !finitePoint(nextBall)) return ball || nextBall || null;
+      if (!finitePoint(ball)) return { ...nextBall };
+      if (!finitePoint(nextBall)) nextBall = ball;
+      const eased = smoothStep(phase);
+      const out = { ...ball };
+      out.x = lerp(ball.x, nextBall.x, eased);
+      out.y = lerp(ball.y, nextBall.y, eased);
+      out.vxYdS = lerp(ball.vxYdS || 0, nextBall.vxYdS || ball.vxYdS || 0, eased);
+      out.vyYdS = lerp(ball.vyYdS || 0, nextBall.vyYdS || ball.vyYdS || 0, eased);
+      return out;
+    }
+
+    function displayFrameForTime(seconds) {
+      const lo = lowerFrameForTime(seconds);
+      const hi = Math.min(frameCount - 1, lo + 1);
+      const frame = data.frames[lo] || data.frames[hi] || {};
+      const nextFrame = data.frames[hi] || frame;
+      const t0 = Number(frame.time) || 0;
+      const t1 = Number(nextFrame.time) || t0;
+      const phase = t1 > t0 ? Math.max(0, Math.min(1, (seconds - t0) / (t1 - t0))) : 0;
+      const nextById = new Map((nextFrame.players || []).map(player => [player.id, player]));
+      const players = (frame.players || []).map(player => interpolatePlayer(player, nextById.get(player.id), phase));
+      return {
+        frame: {
+          ...frame,
+          time: seconds,
+          label: formatTime(seconds),
+          players,
+          ball: interpolateBall(frame.ball, nextFrame.ball, phase),
+          _phase: phase,
+          _lo: lo,
+          _hi: hi
+        },
+        sampleFrame: data.frames[nearestFrameForTime(seconds)] || frame
+      };
+    }
+
+    function pitchRect(size) {
+      const pad = 34;
+      const availW = Math.max(120, size.width - pad * 2);
+      const availH = Math.max(120, size.height - pad * 2);
+      const ratio = data.pitch.lengthYards / data.pitch.widthYards;
+      let w = availW;
+      let h = w / ratio;
+      if (h > availH) {
+        h = availH;
+        w = h * ratio;
+      }
+      return {
+        x: (size.width - w) / 2,
+        y: (size.height - h) / 2,
+        w,
+        h
+      };
+    }
+
+    function toScreen(pos, rect) {
+      return {
+        x: rect.x + (pos.y / data.pitch.lengthYards) * rect.w,
+        y: rect.y + (pos.x / data.pitch.widthYards) * rect.h
+      };
+    }
+
+    function fieldLine(context, rect, y1, x1, y2, x2) {
+      const a = toScreen({ x: x1, y: y1 }, rect);
+      const b = toScreen({ x: x2, y: y2 }, rect);
+      context.moveTo(a.x, a.y);
+      context.lineTo(b.x, b.y);
+    }
+
+    function drawPitchLines(context, rect) {
+      const L = data.pitch.lengthYards;
+      const W = data.pitch.widthYards;
+      context.fillStyle = colors.pitch;
+      context.fillRect(rect.x, rect.y, rect.w, rect.h);
+      context.fillStyle = colors.pitchAlt;
+      for (let i = 0; i < 8; i += 2) {
+        context.fillRect(rect.x + rect.w * i / 8, rect.y, rect.w / 8, rect.h);
+      }
+      context.strokeStyle = colors.line;
+      context.lineWidth = 1.4;
+      context.beginPath();
+      context.rect(rect.x, rect.y, rect.w, rect.h);
+      fieldLine(context, rect, L / 2, 0, L / 2, W);
+      context.stroke();
+
+      const center = toScreen({ x: W / 2, y: L / 2 }, rect);
+      context.beginPath();
+      context.arc(center.x, center.y, (10 / W) * rect.h, 0, Math.PI * 2);
+      context.stroke();
+      context.fillStyle = colors.line;
+      context.beginPath();
+      context.arc(center.x, center.y, 2, 0, Math.PI * 2);
+      context.fill();
+
+      for (const y0 of [0, L]) {
+        const sign = y0 === 0 ? 1 : -1;
+        for (const box of [{ w: 44, d: 18 }, { w: 20, d: 6 }]) {
+          const x0 = (W - box.w) / 2;
+          const a = toScreen({ x: x0, y: y0 }, rect);
+          const b = toScreen({ x: x0 + box.w, y: y0 + sign * box.d }, rect);
+          context.strokeRect(Math.min(a.x, b.x), Math.min(a.y, b.y), Math.abs(a.x - b.x), Math.abs(a.y - b.y));
+        }
+        const spot = toScreen({ x: W / 2, y: y0 + sign * 12 }, rect);
+        context.beginPath();
+        context.arc(spot.x, spot.y, 2, 0, Math.PI * 2);
+        context.fill();
+      }
+    }
+
+    function drawTimeline() {
+      const size = resizeCanvas(timeline, tctx);
+      tctx.clearRect(0, 0, size.width, size.height);
+      const y = Math.round(size.height / 2);
+      tctx.strokeStyle = "#30404e";
+      tctx.lineWidth = 2;
+      tctx.beginPath();
+      tctx.moveTo(0, y);
+      tctx.lineTo(size.width, y);
+      tctx.stroke();
+      for (const frame of data.frames) {
+        if (!frame) continue;
+        const x = ((frame.time || 0) / data.meta.durationS) * size.width;
+        const observedPlayers = frame.observedPlayers ?? frame.visiblePlayers ?? 0;
+        const h = Math.max(3, Math.min(size.height - 4, observedPlayers * 1.8));
+        tctx.strokeStyle = frame.ballObserved ? colors.accent : "rgba(141,154,166,0.42)";
+        tctx.lineWidth = frame.ballObserved ? 2 : 1;
+        tctx.beginPath();
+        tctx.moveTo(x, y - h / 2);
+        tctx.lineTo(x, y + h / 2);
+        tctx.stroke();
+      }
+      const px = (replayTime / data.meta.durationS) * size.width;
+      tctx.strokeStyle = "#ffffff";
+      tctx.lineWidth = 2;
+      tctx.beginPath();
+      tctx.moveTo(px, 0);
+      tctx.lineTo(px, size.height);
+      tctx.stroke();
+    }
+
+    function drawSegment(a, b, color, width, alpha, dashed = false) {
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      ctx.strokeStyle = color;
+      ctx.lineWidth = width;
+      ctx.lineCap = "round";
+      if (dashed) ctx.setLineDash([4, 5]);
+      ctx.beginPath();
+      ctx.moveTo(a.x, a.y);
+      ctx.lineTo(b.x, b.y);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    function drawArrow(a, b, color, width, alpha) {
+      drawSegment(a, b, color, width, alpha);
+      const angle = Math.atan2(b.y - a.y, b.x - a.x);
+      const size = Math.max(4, width * 2.8);
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      ctx.moveTo(b.x, b.y);
+      ctx.lineTo(b.x - Math.cos(angle - 0.62) * size, b.y - Math.sin(angle - 0.62) * size);
+      ctx.lineTo(b.x - Math.cos(angle + 0.62) * size, b.y - Math.sin(angle + 0.62) * size);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    }
+
+    function drawBallWatch(frame, pointById, rect) {
+      const ball = frame.ball;
+      if (!ball || !frame.gnn || !Array.isArray(frame.gnn.ballWatch)) return;
+      const b = toScreen(ball, rect);
+      for (const watched of frame.gnn.ballWatch) {
+        const point = pointById.get(watched.id);
+        if (!point) continue;
+        const weight = Number(watched.weight) || 0;
+        drawSegment(b, point.screen, colors.accent, 1 + weight * 3.4, 0.14 + weight * 0.58, true);
+      }
+    }
+
+    function drawAttentionNeighborhood(focusPoint, pointById) {
+      if (!focusPoint || !focusPoint.player.gnn || !Array.isArray(focusPoint.player.gnn.neighbors)) return;
+      for (const edge of focusPoint.player.gnn.neighbors) {
+        const target = pointById.get(edge.id);
+        if (!target) continue;
+        const weight = Number(edge.weight) || 0;
+        const color = edge.sameTeam ? colors.senseMate : colors.senseOpponent;
+        drawSegment(focusPoint.screen, target.screen, color, 1 + weight * 5, 0.22 + weight * 0.72);
+      }
+    }
+
+    function drawMotionGlyph(point, rect, isFocus) {
+      const gnn = point.player.gnn;
+      if (!gnn || !gnn.nextVelocity) return;
+      const horizon = (data.meta.gnnFeel && data.meta.gnnFeel.optionHorizonS) || 2;
+      const vx = Number(gnn.nextVelocity.vx) || 0;
+      const vy = Number(gnn.nextVelocity.vy) || 0;
+      if (Math.hypot(vx, vy) < 0.05) return;
+      const end = toScreen({
+        x: point.pos.x + vx * horizon,
+        y: point.pos.y + vy * horizon
+      }, rect);
+      const color = point.player.team === "away" ? colors.away : colors.home;
+      drawArrow(point.screen, end, color, isFocus ? 2.1 : 1.25, isFocus ? 0.82 : 0.38);
+    }
+
+    function drawOptionFan(point, rect, isFocus) {
+      const gnn = point.player.gnn;
+      if (!gnn || !Array.isArray(gnn.options)) return;
+      for (const option of gnn.options) {
+        const target = toScreen(option, rect);
+        const weight = Number(option.weight) || 0.1;
+        const committed = Boolean(option.committed);
+        const alpha = committed
+          ? (isFocus ? 0.92 : 0.36)
+          : (isFocus ? 0.18 + weight * 0.8 : 0.06 + weight * 0.28);
+        drawSegment(
+          point.screen,
+          target,
+          committed ? colors.commit : colors.option,
+          committed ? (isFocus ? 2.8 : 1.8) : (isFocus ? 1.3 : 0.8),
+          alpha
+        );
+        if (isFocus) {
+          ctx.save();
+          ctx.globalAlpha = committed ? 0.88 : 0.45;
+          ctx.fillStyle = committed ? colors.commit : colors.option;
+          ctx.beginPath();
+          ctx.arc(target.x, target.y, committed ? 3.9 : 2.5, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+      }
+    }
+
+    function drawGhostPlayer(point, showLabel) {
+      const source = point.player.source || "estimated";
+      const confidence = Math.max(0, Math.min(1, Number(point.player.confidence) || 0));
+      const alpha = source === "carried" ? 0.28 + confidence * 0.28 : 0.22;
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      ctx.fillStyle = colors.ghost;
+      ctx.beginPath();
+      ctx.arc(point.screen.x, point.screen.y, 6.6, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.globalAlpha = Math.min(0.7, alpha + 0.18);
+      ctx.strokeStyle = colors.ghostStroke;
+      ctx.lineWidth = source === "carried" ? 1.1 : 0.8;
+      ctx.setLineDash(source === "carried" ? [3, 3] : [2, 4]);
+      ctx.stroke();
+      ctx.restore();
+
+      if (showLabel) {
+        ctx.save();
+        ctx.globalAlpha = source === "carried" ? 0.62 : 0.42;
+        ctx.fillStyle = colors.ghostStroke;
+        ctx.font = "10px Inter, ui-sans-serif, system-ui, sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "top";
+        ctx.fillText(point.player.label || "", point.screen.x, point.screen.y + 8);
+        ctx.restore();
+      }
+    }
+
+    function drawObservedPlayer(point, showLabel, isFocus) {
+      const color = point.player.team === "away" ? colors.away : colors.home;
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      ctx.arc(point.screen.x, point.screen.y, isFocus ? 8.4 : 7.2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = "rgba(255,255,255,0.9)";
+      ctx.lineWidth = isFocus ? 1.8 : 1.2;
+      ctx.stroke();
+      const body = point.player.gnn && point.player.gnn.body;
+      if (body) {
+        const vx = Number(body.vx) || 0;
+        const vy = Number(body.vy) || 0;
+        const speed = Math.hypot(vx, vy);
+        if (speed > 0.05) {
+          ctx.strokeStyle = "rgba(7,10,13,0.72)";
+          ctx.lineWidth = 1.6;
+          ctx.beginPath();
+          ctx.moveTo(point.screen.x, point.screen.y);
+          ctx.lineTo(point.screen.x + (vy / speed) * 6.2, point.screen.y + (vx / speed) * 6.2);
+          ctx.stroke();
+        }
+      }
+      if (showLabel) {
+        ctx.save();
+        ctx.fillStyle = "rgba(238,243,247,0.9)";
+        ctx.font = isFocus ? "11px Inter, ui-sans-serif, system-ui, sans-serif" : "10px Inter, ui-sans-serif, system-ui, sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "top";
+        ctx.fillText(point.player.label || "", point.screen.x, point.screen.y + 9);
+        ctx.restore();
+      }
+    }
+
+    function drawGraph() {
+      const seconds = replayTime;
+      const display = displayFrameForTime(seconds);
+      const frame = display.frame;
+      activeFrame = frame._lo || 0;
+      updateRealFrame(display.sampleFrame);
+      const size = resizeCanvas(pitch, ctx);
+      ctx.clearRect(0, 0, size.width, size.height);
+      ctx.fillStyle = "#07100d";
+      ctx.fillRect(0, 0, size.width, size.height);
+      const rect = pitchRect(size);
+      drawPitchLines(ctx, rect);
+
+      const ball = frame.ball;
+      const playerPoints = (frame.players || [])
+        .filter(player => player.x !== null && player.y !== null)
+        .map(player => {
+          const pos = { x: player.x, y: player.y };
+          return { pos, screen: toScreen(pos, rect), player };
+        });
+      const observedPoints = playerPoints.filter(point => (point.player.source || "observed") === "observed");
+      const ghostPoints = playerPoints.filter(point => (point.player.source || "observed") !== "observed");
+      const pointById = new Map(playerPoints.map(point => [point.player.id, point]));
+      latestPlayerPoints = playerPoints;
+      const dataFocusId = frame.gnn && frame.gnn.focusPlayerId;
+      const activeFocusId = selectedPlayerId || hoverPlayerId || dataFocusId;
+      const focusPoint = pointById.get(activeFocusId) || pointById.get(dataFocusId) || playerPoints[0] || null;
+      updateDashboardFrame(frame);
+
+      if (layerState.edges) {
+        drawBallWatch(frame, pointById, rect);
+      }
+
+      let localEdges = 0;
+      ctx.strokeStyle = "rgba(232,240,246,0.12)";
+      ctx.lineWidth = 1;
+      if (layerState.edges) {
+        for (let i = 0; i < observedPoints.length; i++) {
+          for (let j = i + 1; j < observedPoints.length; j++) {
+            if (localEdges > 34) break;
+            const a = observedPoints[i];
+            const b = observedPoints[j];
+            if (a.player.team !== b.player.team) continue;
+            const d = Math.hypot(a.pos.x - b.pos.x, a.pos.y - b.pos.y);
+            if (d > 22) continue;
+            ctx.beginPath();
+            ctx.moveTo(a.screen.x, a.screen.y);
+            ctx.lineTo(b.screen.x, b.screen.y);
+            ctx.stroke();
+            localEdges += 1;
+          }
+        }
+      }
+
+      if (layerState.edges) {
+        drawAttentionNeighborhood(focusPoint, pointById);
+      }
+
+      if (layerState.options) {
+        for (const point of playerPoints) {
+          const distBall = point.player.gnn && point.player.gnn.ball ? Number(point.player.gnn.ball.distYd) : Infinity;
+          const source = point.player.source || "observed";
+          if (point === focusPoint || (source === "observed" && distBall < 28)) {
+            drawOptionFan(point, rect, point === focusPoint);
+          }
+        }
+
+        for (const point of playerPoints) {
+          const source = point.player.source || "observed";
+          if (point === focusPoint || source === "observed") {
+            drawMotionGlyph(point, rect, point === focusPoint);
+          }
+        }
+      }
+
+      const showGhostLabels = layerState.labels && rect.w > 520 && ghostPoints.length <= 22;
+      if (layerState.ghosts) {
+        for (const point of ghostPoints) drawGhostPlayer(point, showGhostLabels);
+      }
+      const showObservedLabels = layerState.labels && rect.w > 440;
+      for (const point of observedPoints) drawObservedPlayer(point, showObservedLabels || point === focusPoint, point === focusPoint);
+
+      const focusSource = focusPoint ? (focusPoint.player.source || "observed") : "observed";
+      if (focusPoint && (focusSource === "observed" || layerState.ghosts)) {
+        ctx.save();
+        ctx.strokeStyle = colors.commit;
+        ctx.globalAlpha = 0.88;
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.arc(focusPoint.screen.x, focusPoint.screen.y, 10.6, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      if (ball) {
+        const b = toScreen(ball, rect);
+        ctx.globalAlpha = ball.observed ? 1 : 0.38;
+        ctx.fillStyle = colors.ball;
+        ctx.beginPath();
+        ctx.arc(b.x, b.y, 5.4, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = "#070a0d";
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+        ctx.globalAlpha = 1;
+      }
+
+      clockEl.textContent = formatTime(seconds);
+      const observedCount = frame.observedPlayers ?? observedPoints.length;
+      if (isCompactLayout()) {
+        frameBadge.textContent = frame._hi !== frame._lo
+          ? `f ${frame._lo}-${frame._hi}/${frameCount - 1}`
+          : `f ${frame._lo}/${frameCount - 1}`;
+      } else {
+        frameBadge.textContent = frame._hi !== frame._lo
+          ? `frame ${frame._lo}-${frame._hi} / ${frameCount - 1}`
+          : `frame ${frame._lo} / ${frameCount - 1}`;
+      }
+      observedStat.textContent = String(observedCount);
+      ghostStat.textContent = String(frame.ghostPlayers ?? ghostPoints.length);
+      coverageBadge.textContent = isCompactLayout() ? `${observedCount}/22 obs` : `${observedCount}/22 observed`;
+      ballStat.textContent = frame.ballObserved ? "observed" : "held";
+      ballStat.style.color = frame.ballObserved ? colors.text : colors.muted;
+      nearestStat.textContent = frame.nearestTeam && frame.nearestTeam !== "unknown"
+        ? `${frame.nearestTeam} ${frame.nearestDistanceYd ?? ""}`
+        : "unknown";
+      proxyStat.textContent = frame.possessionProxyTeam || "unknown";
+      focusStat.textContent = focusPoint ? (focusPoint.player.label || focusPoint.player.id) : "none";
+      const spread = focusPoint && focusPoint.player.gnn ? Number(focusPoint.player.gnn.choiceSpreadYd) : NaN;
+      optionStat.textContent = Number.isFinite(spread) ? `${spread.toFixed(1)} yd` : "n/a";
+      updateInspector(focusPoint);
+      scrubber.value = String(seconds);
+      drawTimeline();
+    }
+
+    function syncPlayButton() {
+      const paused = videoReady ? video.paused : !fallbackPlaying;
+      playBtn.textContent = paused ? "Play" : "Pause";
+    }
+
+    function updateRealFrame(frame) {
+      if (!frame.imageSrc) return;
+      if (realFrame.dataset.src === frame.imageSrc) return;
+      realFrame.dataset.src = frame.imageSrc;
+      realFrame.src = frame.imageSrc;
+    }
+
+    function setReplayTime(seconds) {
+      replayTime = clampTime(seconds);
+      if (videoReady && Number.isFinite(video.duration)) {
+        video.currentTime = replayTime;
+      }
+      drawGraph();
+    }
+
+    function startFallbackPlayback() {
+      if (fallbackPlaying) return;
+      fallbackPlaying = true;
+      fallbackLastTick = performance.now();
+      fallbackTimer = window.setInterval(() => {
+        const now = performance.now();
+        const delta = ((now - fallbackLastTick) / 1000) * Number(speed.value);
+        fallbackLastTick = now;
+        replayTime = clampTime(replayTime + delta);
+        if (replayTime >= data.meta.durationS) {
+          stopFallbackPlayback();
+        }
+        drawGraph();
+      }, 250);
+      syncPlayButton();
+    }
+
+    function stopFallbackPlayback() {
+      fallbackPlaying = false;
+      if (fallbackTimer) {
+        window.clearInterval(fallbackTimer);
+        fallbackTimer = null;
+      }
+      syncPlayButton();
+    }
+
+    function seekBy(delta) {
+      setReplayTime(replayTime + delta);
+    }
+
+    playBtn.addEventListener("click", async () => {
+      try {
+        if (videoReady) {
+          if (video.paused) {
+            await video.play();
+          } else {
+            video.pause();
+          }
+        } else {
+          if (fallbackPlaying) {
+            stopFallbackPlayback();
+          } else {
+            startFallbackPlayback();
+          }
+        }
+      } catch (error) {
+        console.warn("Video playback failed", error);
+        startFallbackPlayback();
+      }
+      syncPlayButton();
+    });
+    document.getElementById("backBtn").addEventListener("click", () => seekBy(-30));
+    document.getElementById("fwdBtn").addEventListener("click", () => seekBy(30));
+    speed.addEventListener("change", () => {
+      video.playbackRate = Number(speed.value);
+    });
+    ghostToggle.addEventListener("change", () => {
+      layerState.ghosts = ghostToggle.checked;
+      drawGraph();
+    });
+    labelToggle.addEventListener("change", () => {
+      layerState.labels = labelToggle.checked;
+      drawGraph();
+    });
+    edgeToggle.addEventListener("change", () => {
+      layerState.edges = edgeToggle.checked;
+      drawGraph();
+    });
+    optionToggle.addEventListener("change", () => {
+      layerState.options = optionToggle.checked;
+      drawGraph();
+    });
+    scrubber.addEventListener("input", () => {
+      dragging = true;
+      setReplayTime(Number(scrubber.value));
+    });
+    scrubber.addEventListener("change", () => {
+      dragging = false;
+    });
+    timeline.addEventListener("click", event => {
+      const rect = timeline.getBoundingClientRect();
+      const pct = Math.max(0, Math.min(1, (event.clientX - rect.left) / rect.width));
+      setReplayTime(pct * data.meta.durationS);
+    });
+    coverageChart.addEventListener("click", event => {
+      const rect = coverageChart.getBoundingClientRect();
+      const pct = Math.max(0, Math.min(1, (event.clientX - rect.left) / rect.width));
+      setReplayTime(pct * data.meta.durationS);
+    });
+    pitch.addEventListener("mousemove", event => {
+      const point = findNearestPoint(event.clientX, event.clientY);
+      const nextId = point ? point.player.id : null;
+      if (nextId !== hoverPlayerId) {
+        hoverPlayerId = nextId;
+        pitch.style.cursor = nextId ? "pointer" : "default";
+        if (!selectedPlayerId) drawGraph();
+      }
+    });
+    pitch.addEventListener("mouseleave", () => {
+      hoverPlayerId = null;
+      pitch.style.cursor = "default";
+      if (!selectedPlayerId) drawGraph();
+    });
+    pitch.addEventListener("click", event => {
+      const point = findNearestPoint(event.clientX, event.clientY);
+      selectedPlayerId = point && selectedPlayerId !== point.player.id ? point.player.id : null;
+      drawGraph();
+    });
+    video.addEventListener("loadedmetadata", () => {
+      videoReady = true;
+      stopFallbackPlayback();
+      videoStage.classList.add("video-ready");
+      scrubber.max = String(Math.min(video.duration || data.meta.durationS, data.meta.durationS));
+      video.currentTime = replayTime;
+      drawGraph();
+    });
+    video.addEventListener("play", syncPlayButton);
+    video.addEventListener("pause", syncPlayButton);
+    video.addEventListener("error", () => {
+      document.getElementById("videoMeta").textContent = "video could not load";
+      videoReady = false;
+      videoStage.classList.remove("video-ready");
+    });
+    video.addEventListener("seeked", drawGraph);
+    video.addEventListener("timeupdate", () => {
+      replayTime = clampTime(video.currentTime);
+      if (!dragging) drawGraph();
+    });
+    window.addEventListener("resize", () => {
+      updateSampleBadge();
+      drawGraph();
+    });
+    window.addEventListener("keydown", event => {
+      if (event.code === "Space") {
+        event.preventDefault();
+        playBtn.click();
+      } else if (event.code === "ArrowLeft") {
+        seekBy(-10);
+      } else if (event.code === "ArrowRight") {
+        seekBy(10);
+      } else if (event.code === "Escape") {
+        selectedPlayerId = null;
+        hoverPlayerId = null;
+        drawGraph();
+      }
+    });
+
+    scrubber.max = String(data.meta.durationS);
+    drawGraph();
+  </script>
+</body>
+</html>
